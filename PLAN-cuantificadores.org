@@ -177,7 +177,7 @@ Además:
   pequeñas. Por eso el proceso termina siempre.
 
 Esto último es lo que cambia con los cuantificadores: la regla de ∀ verdadero
-no consume la fórmula (hay que poder reutilizarla con cada individuo) y la de
+no consume la fórmula (hay que poder reutilizarla con cada etiqueta) y la de
 ∃ verdadero introduce algo que no estaba en la fórmula (el testigo).
 
 * Las reglas de los cuantificadores (γ y δ)
@@ -187,27 +187,29 @@ A(x).
 
 ** Versión general (dominio no fijado)
 
-B es la /base de individuos/ de la rama: los que ya han aparecido en ella.
+B es la /base de etiquetas/ de la rama: las etiquetas (nombres de individuo)
+que ya han aparecido en ella. Una etiqueta no es un individuo, sino un nombre
+con el que la rama se refiere a uno.
 
 #+ATTR_LATEX: :environment tabularx :width \textwidth :align lllp{2cm}Xll
-| Tipo | Suposición    | Base de individuos | Se sustituye por | Condición                                          | Base resultante | Ramas |
+| Tipo | Suposición    | Base de etiquetas  | Se sustituye por | Condición                                          | Base resultante | Ramas |
 |------+---------------+--------------------+------------------+----------------------------------------------------+-----------------+-------|
 | γ    | *V* ∀x A(x)   | B                  | *V* A(t)         | para cada t ∈ B; la suposición /no se consume/     | B               |     1 |
 | γ    | *F* ∃x A(x)   | B                  | *F* A(t)         | para cada t ∈ B; la suposición /no se consume/     | B               |     1 |
-| δ    | *V* ∃x A(x)   | B                  | *V* A(c)         | c ∉ B (el testigo); se consume                     | B ∪ {c}         |     1 |
-| δ    | *F* ∀x A(x)   | B                  | *F* A(c)         | c ∉ B (el contraejemplo); se consume               | B ∪ {c}         |     1 |
+| δ    | *V* ∃x A(x)   | B                  | *V* A(c)         | c ∉ B (etiqueta del testigo); se consume           | B ∪ {c}         |     1 |
+| δ    | *F* ∀x A(x)   | B                  | *F* A(c)         | c ∉ B (etiqueta del contraejemplo); se consume     | B ∪ {c}         |     1 |
 
 - *γ lee la base y no la cambia.* Como no se consume, vuelve a aplicarse cada
   vez que la base crece.
-- *δ amplía la base y no la lee*, salvo para comprobar que c es nuevo.
-  Reutilizar un nombre existente sería suponer, sin justificación, que el
+- *δ amplía la base y no la lee*, salvo para comprobar que c es nueva.
+  Reutilizar una etiqueta existente sería suponer, sin justificación, que el
   testigo es alguien ya conocido.
 - *Base vacía*: si B = ∅, γ no tiene a quién aplicarse. Hay que elegir entre
-  introducir un individuo inicial (dominio no vacío) o dejar que ∀ sea
+  introducir una etiqueta inicial (dominio no vacío) o dejar que ∀ sea
   vacuamente cierto.
 - *Saturación*: una rama abierta es un contraejemplo cuando cada γ se ha
-  aplicado a todos los t ∈ B. El dominio del contraejemplo es entonces la
-  propia B. Con ∀∃ anidados y relaciones eso puede no ocurrir nunca, porque
+  aplicado a todas las t ∈ B. El dominio del contraejemplo tiene entonces
+  un individuo por cada etiqueta de B. Con ∀∃ anidados y relaciones eso puede no ocurrir nunca, porque
   cada testigo reactiva las γ, y ahí se pierde la terminación.
 - La base es propia de cada rama: dos ramas que se separan por una regla β
   tienen desde ahí bases independientes.
@@ -215,7 +217,7 @@ B es la /base de individuos/ de la rama: los que ya han aparecido en ella.
 ** Versión con dominio finito y nombrado D = {a₁, …, aₙ}
 
 Las reglas se convierten en las de ∧ y ∨ n-arias, y todo se consume. La base
-es D y no cambia nunca.
+son las etiquetas de D y no cambia nunca.
 
 | Tipo | Suposición    | Se sustituye por                    | Ramas |
 |------+---------------+-------------------------------------+-------|
