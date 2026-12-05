@@ -209,7 +209,8 @@ con el que la rama se refiere a uno.
   vacuamente cierto.
 - *Saturación*: una rama abierta es un contraejemplo cuando cada γ se ha
   aplicado a todas las t ∈ B. El dominio del contraejemplo tiene entonces
-  un individuo por cada etiqueta de B. Con ∀∃ anidados y relaciones eso puede no ocurrir nunca, porque
+  un individuo por cada etiqueta de B (por cada clase de etiquetas, si hay
+  igualdad; véase más abajo). Con ∀∃ anidados y relaciones eso puede no ocurrir nunca, porque
   cada testigo reactiva las γ, y ahí se pierde la terminación.
 - La base es propia de cada rama: dos ramas que se separan por una regla β
   tienen desde ahí bases independientes.
@@ -241,8 +242,8 @@ terminación se conserva.
 | *V* ∃!x A(x)   | *V* A(aᵢ) y *F* A(aⱼ) para todo j ≠ i, una rama por cada i                           | *V* A(c) con c nuevo, y *V* ∀y (A(y) → y = c)                               |
 | *F* ∃!x A(x)   | *F* A(a₁), …, *F* A(aₙ) o bien *V* A(aᵢ), *V* A(aⱼ), una rama por cada par i < j     | *F* ∃x A(x) o bien *V* A(c), *V* A(d), *V* c ≠ d con c, d nuevos            |
 
-La versión general necesita la igualdad, con sus propias reglas
-(reflexividad y sustitución de iguales). Con dominio nombrado y nombres
+La versión general necesita la igualdad, con sus propias reglas (véase
+«Etiquetas con estructura e igualdad»). Con dominio nombrado y nombres
 únicos no hace falta.
 
 ** Cuantificación restringida
@@ -258,6 +259,71 @@ No añade reglas, sale de combinar las anteriores con las de → y ∧.
 
 La segunda fila es la regla del contraejemplo: refutar «todo A es B» es
 exhibir un A que no es B.
+
+* Etiquetas con estructura e igualdad
+
+Para introducir la igualdad conviene considerar que las etiquetas también
+tienen estructura, como expresiones: es la noción de /término/. Una etiqueta
+es o bien un átomo (una constante) o bien una lista =[función, argumento, …]=
+cuyos argumentos son a su vez etiquetas; se parece a las listas de Python,
+con átomos al final de la estructura. Es la misma forma que ya tiene
+=Proposicion.data=, así que quedan tres niveles de árboles encajados:
+
+1. fórmulas sobre átomos proposicionales,
+2. átomos que son un predicado aplicado a etiquetas,
+3. etiquetas construidas sobre constantes.
+
+** Qué pide la estructura y qué pide la igualdad
+
+La igualdad por sí sola no exige esa estructura: a = b entre constantes ya
+funciona. La estructura la piden otras dos cosas:
+
+- *Las funciones*: «el padre de x», «x + 1», «el estimador calculado con la
+  muestra m».
+- *Los testigos dependientes*: en ∀x ∃y R(x, y) el testigo de y depende de
+  x, y la forma natural de nombrarlo es f(x).
+
+Lo que sí hace la igualdad es obligar a separar dos cosas que con etiquetas
+planas coinciden:
+
+- *Identidad de etiquetas*: son el mismo árbol (el ~==~ de Python sobre
+  listas, como hoy ~v('A') == v('A')~).
+- *Igualdad afirmada*: s = t puede ser verdadera con etiquetas distintas, y
+  es un átomo más que la rama puede suponer V o F.
+
+** Consecuencias
+
+- *Los individuos pasan a ser clases de etiquetas.* Si la rama supone
+  *V* s = t, ambas etiquetas nombran al mismo individuo. En la saturación ya
+  no hay un individuo por etiqueta, sino uno por clase de etiquetas
+  igualadas.
+- *La base de etiquetas puede hacerse infinita.* Con un símbolo de función,
+  de a salen f(a), f(f(a))… Si las reglas γ se aplican a todas, la rama no
+  se satura nunca, aunque no haya relaciones. Habría que acotar la
+  profundidad o aplicar γ solo a las etiquetas que aparecen de hecho en la
+  rama.
+
+** Reglas de la igualdad
+
+| Regla           | Enunciado                                                               |
+|-----------------+-------------------------------------------------------------------------|
+| Reflexividad    | *F* t = t cierra la rama                                                |
+| Sustitución     | de *V* s = t y *V* A(s) se obtiene *V* A(t) (y lo mismo con *F*)        |
+| Congruencia     | de *V* s = t se obtiene *V* f(s) = f(t)                                 |
+| Cierre ampliado | *V* P(s) y *F* P(t) cierran la rama si s y t están en la misma clase    |
+
+La congruencia es la que necesita la estructura: para propagar una igualdad
+hay que recorrer el árbol de cada etiqueta.
+
+** Dos lecturas de las etiquetas
+
+Elegir entre ellas es la decisión de fondo.
+
+- *Libre*: etiquetas distintas nombran individuos distintos (los nombres
+  únicos extendidos a los términos). La igualdad es comparar árboles y no
+  hacen falta las reglas anteriores.
+- *Interpretada*: la igualdad se razona con esas reglas. Es más expresiva y
+  más cara.
 
 * Otros aspectos del razonamiento
 
@@ -304,8 +370,11 @@ exhibir un A que no es B.
 
 1. [ ] Si el dominio es siempre declarado o no.
 2. [ ] Si se admite el dominio vacío.
-3. [ ] Si rigen nombres únicos y mundo cerrado.
+3. [ ] Si rigen nombres únicos y mundo cerrado. Con igualdad, esta pasa a
+   ser la decisión central: lectura libre o interpretada de las etiquetas.
 4. [ ] Si habrá solo propiedades o también relaciones.
 5. [ ] Si el objetivo es enseñar lógica de cuantificadores o solo usarla como
    motor para preguntas de otras materias. De esto depende si las etapas 4 y
    5 hacen falta.
+6. [ ] Si se admiten símbolos de función (etiquetas con estructura).
+7. [ ] Cómo se acota la base de etiquetas si se admiten.
