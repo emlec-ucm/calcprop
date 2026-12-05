@@ -325,6 +325,66 @@ Elegir entre ellas es la decisión de fondo.
 - *Interpretada*: la igualdad se razona con esas reglas. Es más expresiva y
   más cara.
 
+** Propuesta para limitar la base: símbolos de elemento y de clase
+
+Se usan dos tipos de símbolos, y en los términos compuestos los argumentos
+son siempre símbolos de clase. (Lo que sigue es una lectura de la propuesta,
+pendiente de confirmar; coincide con la clausura de congruencia sobre
+términos aplanados, lo que hoy se llama /e-graph/.)
+
+- *Símbolos de elemento*: las etiquetas, que son una constante a o un
+  compuesto f(C₁, …, Cₙ).
+- *Símbolos de clase*: C₁, C₂, …; cada uno nombra una clase de elementos
+  igualados, es decir, un individuo.
+- *Restricción*: los argumentos de un compuesto son siempre clases, así que
+  todo término tiene profundidad 1. f(f(a)) no se puede escribir: se escribe
+  f(C₂), donde C₂ es la clase de f(C₁) y C₁ la de a.
+
+*** Lo que se gana
+
+- *La congruencia deja de ser una regla.* Si s y t están en la misma clase
+  C, f(s) y f(t) son literalmente la misma etiqueta f(C). Pasa a ser
+  identidad de árboles.
+- *Las reglas γ se aplican por clase, no por etiqueta.* ∀x A(x) se instancia
+  una vez por individuo, aunque tenga muchos nombres.
+- *Igualar es fundir dos clases*, y eso solo puede reducir la base.
+- *La cota es fácil de enunciar.* Con k clases hay como mucho kⁿ compuestos
+  por cada función de aridad n.
+
+*** Lo que falta
+
+La cota depende de k, y k puede seguir creciendo. Con *V* ∀x P(f(x)) y una
+constante a:
+
+1. a está en C₁. γ sobre C₁ da P(f(C₁)), y el elemento nuevo f(C₁) necesita
+   clase.
+2. Si se le da una clase nueva C₂, γ sobre C₂ da P(f(C₂)), que pide C₃, y así
+   sin fin.
+
+Es la misma cadena a, f(a), f(f(a))…, solo que ahora crece en clases en lugar
+de en profundidad. La representación no la corta; lo que la corta es decidir
+/a qué clase va cada elemento nuevo/.
+
+*** La regla que lo completaría
+
+Cuando aparece un elemento nuevo, se ramifica sobre su clase:
+
+#+ATTR_LATEX: :environment tabularx :width \textwidth :align lX
+| Situación                                 | Ramas                                                              |
+|-------------------------------------------+--------------------------------------------------------------------|
+| elemento nuevo e, con clases C₁, …, Cₖ    | e ∈ C₁ o bien … o bien e ∈ Cₖ o bien e ∈ Cₖ₊₁ (clase nueva)        |
+
+- Con un tope N de clases, la última rama desaparece al llegar a N y la base
+  queda acotada de verdad.
+- En el ejemplo, la rama f(C₁) ∈ C₁ se satura enseguida y da un
+  contraejemplo de un solo individuo.
+- La misma regla sirve para los testigos de δ: el testigo es alguien ya
+  conocido o alguien nuevo.
+
+El precio es que con tope N el motor pasa a responder «no hay contraejemplo
+con N individuos o menos», que es menos que «se deduce». Es exacto solo en
+los fragmentos donde se sabe que basta un modelo pequeño; el monádico es uno.
+
 * Otros aspectos del razonamiento
 
 - *Leyes básicas*:
@@ -377,4 +437,8 @@ Elegir entre ellas es la decisión de fondo.
    motor para preguntas de otras materias. De esto depende si las etapas 4 y
    5 hacen falta.
 6. [ ] Si se admiten símbolos de función (etiquetas con estructura).
-7. [ ] Cómo se acota la base de etiquetas si se admiten.
+7. [ ] Cómo se acota la base de etiquetas si se admiten. Propuesta: símbolos
+   de elemento y de clase, con ramificación sobre la clase de cada elemento
+   nuevo y un tope N de clases.
+8. [ ] Si las clases son las de la lectura anterior (individuos que surgen
+   en la rama) o se declaran de antemano, como tipos.
