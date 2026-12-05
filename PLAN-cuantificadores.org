@@ -1,0 +1,309 @@
+#+TITLE: Cuantificadores en calcprop: esquema conceptual
+#+LANGUAGE: es
+#+OPTIONS: toc:2 num:t
+#+LATEX_CLASS: article
+#+LATEX_CLASS_OPTIONS: [10pt,a4paper]
+#+LATEX_HEADER: \usepackage[margin=2cm]{geometry}
+#+LATEX_HEADER: \usepackage{fontspec}
+#+LATEX_HEADER: \directlua{luaotfload.add_fallback("simbolos", {"DejaVu Serif:mode=node;", "DejaVu Sans:mode=node;"})}
+#+LATEX_HEADER: \setmainfont{Latin Modern Roman}[RawFeature={fallback=simbolos}] % ∀ ∃ ⊢ y subíndices, que Latin Modern no tiene
+#+LATEX_HEADER: \setmonofont{DejaVu Sans Mono}[Scale=MatchLowercase]
+#+LATEX_HEADER: \usepackage[spanish,es-noquoting]{babel}
+#+LATEX_HEADER: \usepackage{tabularx}
+
+Esquema conceptual (no de código) para introducir cuantificadores en
+=calcprop=. Recoge el punto de partida, las reglas que el motor usa hoy, las
+que habría que añadir y las decisiones pendientes.
+
+* Punto de partida
+
+- *Hoy*: átomos sin estructura (=v('A')=), conectivas, y un mundo es una
+  valoración. =test= busca un contramodelo ramificando y siempre termina.
+- *Ya hay cuantificadores encubiertos*: =alguno(A, B, C)= es un ∃ y
+  =unoDe(A, B, C)= es un ∃! sobre una lista finita y explícita. Falta el ∀
+  (=todos=) y el «ninguno».
+- *Lo que de verdad falta* es estructura dentro del átomo: que «A» pase a ser
+  «el individuo /a/ tiene la propiedad /P/».
+
+* La decisión que condiciona todo: el dominio
+
+#+ATTR_LATEX: :environment tabularx :width \textwidth :align p{3.4cm}XX
+| Opción                             | Qué significa                            | Consecuencia                                                                                    |
+|------------------------------------+------------------------------------------+-------------------------------------------------------------------------------------------------|
+| a) Finito y nombrado               | Se declaran los individuos (=a, b, c=).  | ∀ y ∃ son abreviaturas de conjunción y disyunción; todo sigue siendo proposicional y decidible. |
+| b) Finito con individuos anónimos  | «Existe alguien que…» sin decir quién.   | Hacen falta testigos nuevos; sigue siendo decidible si solo hay propiedades (fragmento monádico). |
+| c) Arbitrario                      | Primer orden pleno, con relaciones.      | Solo semidecidible: =test= puede no terminar y =noDerivable= deja de ser calculable.            |
+
+Recomendación: empezar por (a), con una notación que no cierre el paso a (b).
+A (c) solo se llegaría por fragmentos concretos.
+
+* Ingredientes nuevos del lenguaje
+
+- *Individuos*: constantes (nombres) y variables.
+- *Predicados*: propiedades (aridad 1) y relaciones (aridad ≥ 2). El átomo
+  pasa a ser un predicado aplicado, P(a).
+- *Fórmula abierta y cerrada*: variables libres y ligadas, ámbito del
+  cuantificador, sustitución y captura de variables. Solo las cerradas tienen
+  valor de verdad.
+- *Cuantificadores*: ∀, ∃, ∃!, y quizá los numéricos («al menos k»,
+  «exactamente k»).
+- *Cuantificación restringida*: «todo A es B» es ∀x (A(x) → B(x)) y «algún A
+  es B» es ∃x (A(x) ∧ B(x)). Es la forma que tienen casi todas las frases
+  reales, y la asimetría →/∧ es el error típico.
+- *Igualdad*: hace falta para ∃! y para saber si dos nombres designan al
+  mismo individuo.
+
+* Semántica: qué es ahora un «mundo»
+
+- *De valoración a estructura*: un mundo es un dominio más la interpretación
+  de cada predicado. Con dominio fijo es una tabla predicado × individuo, o
+  sea, una valoración sobre átomos instanciados.
+- *Dominio vacío*: ∀ es vacuamente cierto y ∀ no implica ∃. Hay que decidir
+  si se exigen dominios no vacíos.
+- *Tres supuestos que hay que hacer explícitos*:
+  - Nombres únicos: a ≠ b.
+  - Cierre de dominio: no hay más individuos que los nombrados.
+  - Mundo cerrado: lo no dicho es falso. =span= ya trata el átomo ausente
+    como =False=, y con ∀ eso pasa a importar.
+
+* Las reglas que calcprop usa hoy
+
+Leídas del código (=_REGLAS= y =extension=).
+
+** El método
+
+=test(P, premisas)= responde a «¿se deduce P?» buscando un contraejemplo: un
+mundo donde P sea falsa y todas las premisas ciertas. Si no existe, P se
+deduce.
+
+La búsqueda trabaja con una lista de /suposiciones/, pares (fórmula, V/F).
+Cada regla sustituye una suposición sobre una fórmula compuesta por
+suposiciones sobre sus componentes, hasta llegar a los átomos. Una regla
+puede dar una sola rama o abrir varias alternativas.
+
+Es el método de las tablas semánticas con fórmulas signadas (/tableaux/ de
+Smullyan). En su clasificación, las reglas de una rama son las de tipo α y
+las que ramifican las de tipo β. Los cuantificadores añaden los tipos γ
+(*V* ∀, *F* ∃) y δ (*V* ∃, *F* ∀).
+
+** Notación
+
+*V* φ y *F* φ significan «φ se supone verdadera» y «φ se supone falsa»; Γ son
+las premisas; las ramas se separan con «o bien». Correspondencia con la
+sintaxis de =calcprop=:
+
+- =-A= :: ¬A
+- =A & B= :: A ∧ B
+- =A | B= :: A ∨ B
+- =A >> B= :: A → B
+- =A ** B= :: A ↔ B
+- =alguno(A₁, …, Aₙ)= :: A₁ ∨ … ∨ Aₙ
+- =unoDe(A₁, …, Aₙ)= :: ∃!ᵢ Aᵢ («exactamente una es verdadera»; no tiene
+  símbolo estándar)
+- =noDerivable(A)= :: Γ ⊬ A
+
+** Conectivas
+
+| Suposición  | Se sustituye por                     | Ramas |
+|-------------+--------------------------------------+-------|
+| *V* ¬A      | *F* A                                |     1 |
+| *F* ¬A      | *V* A                                |     1 |
+| *V* A ∧ B   | *V* A, *V* B                         |     1 |
+| *F* A ∧ B   | *F* A o bien *F* B                   |     2 |
+| *V* A ∨ B   | *V* A o bien *V* B                   |     2 |
+| *F* A ∨ B   | *F* A, *F* B                         |     1 |
+| *V* A → B   | *F* A o bien *V* B                   |     2 |
+| *F* A → B   | *V* A, *F* B                         |     1 |
+| *V* A ↔ B   | *V* A, *V* B o bien *F* A, *F* B     |     2 |
+| *F* A ↔ B   | *V* A, *F* B o bien *F* A, *V* B     |     2 |
+
+** Operaciones sobre listas
+
+#+ATTR_LATEX: :environment tabularx :width \textwidth :align lXl
+| Suposición          | Se sustituye por                                                           | Ramas          |
+|---------------------+----------------------------------------------------------------------------+----------------|
+| *V* A₁ ∨ … ∨ Aₙ     | *V* Aᵢ, una rama por cada i                                                | n              |
+| *F* A₁ ∨ … ∨ Aₙ     | *F* A₁, …, *F* Aₙ                                                          | 1              |
+| *V* ∃!ᵢ Aᵢ          | *V* Aᵢ y *F* Aⱼ para todo j ≠ i, una rama por cada i                       | n              |
+| *F* ∃!ᵢ Aᵢ          | *F* A₁, …, *F* Aₙ o bien *V* Aᵢ, *V* Aⱼ, una rama por cada par i < j       | 1 + n(n−1)/2   |
+
+** Átomos
+
+Son las reglas que cierran ramas o construyen el mundo.
+
+| Situación                                            | Efecto                  |
+|------------------------------------------------------+-------------------------|
+| *V* p (o *F* p) y p sin anotar                       | se anota el valor de p  |
+| *V* p y ya estaba *V* p (o lo mismo con *F*)         | nada                    |
+| *V* p y ya estaba *F* p (o al revés)                 | la rama se cierra (✗)   |
+
+** =noDerivable=
+
+Es de otra naturaleza: no descompone la fórmula, sino que lanza una búsqueda
+aparte con las premisas originales. Por eso no puede aparecer dentro de las
+premisas, y =span= no puede evaluarla: depende de las premisas, no de un
+mundo.
+
+#+ATTR_LATEX: :environment tabularx :width \textwidth :align lXl
+| Suposición                        | Condición para seguir                      | Si no se cumple |
+|-----------------------------------+--------------------------------------------+-----------------|
+| *V* (Γ ⊬ A)                       | existe un mundo con Γ verdadera y A falsa  | ✗               |
+| *F* (Γ ⊬ A), es decir, Γ ⊢ A      | no existe tal mundo                        | ✗               |
+
+** Control
+
+#+ATTR_LATEX: :environment tabularx :width \textwidth :align lX
+| Regla         | Enunciado                                                                        |
+|---------------+----------------------------------------------------------------------------------|
+| Planteamiento | Γ ⊢ P se decide partiendo de *F* P y *V* Q para cada Q ∈ Γ                       |
+| Éxito         | sin suposiciones pendientes: el mundo anotado es un contraejemplo, luego Γ ⊬ P   |
+| Fracaso       | todas las ramas cerradas: no hay contraejemplo, luego Γ ⊢ P                      |
+| Premisa ⊤     | se ignora                                                                        |
+| Premisa ⊥     | Γ ⊢ P para toda P                                                                |
+
+Además:
+
+- Las ramas se exploran en profundidad y se devuelve el primer mundo
+  encontrado.
+- El contraejemplo puede ser parcial; al evaluarlo, =span= toma como falsos
+  los átomos que no aparecen.
+
+** Qué tienen en común
+
+- Cada regla es la tabla de verdad de su operación leída al revés: dado el
+  valor del compuesto, qué combinaciones de valores de los componentes lo
+  producen.
+- Las fórmulas que salen son siempre componentes de la original, cada vez más
+  pequeñas. Por eso el proceso termina siempre.
+
+Esto último es lo que cambia con los cuantificadores: la regla de ∀ verdadero
+no consume la fórmula (hay que poder reutilizarla con cada individuo) y la de
+∃ verdadero introduce algo que no estaba en la fórmula (el testigo).
+
+* Las reglas de los cuantificadores (γ y δ)
+
+=calcprop= todavía no las tiene. A(t) es el resultado de sustituir x por t en
+A(x).
+
+** Versión general (dominio no fijado)
+
+B es la /base de individuos/ de la rama: los que ya han aparecido en ella.
+
+#+ATTR_LATEX: :environment tabularx :width \textwidth :align lllp{2cm}Xll
+| Tipo | Suposición    | Base de individuos | Se sustituye por | Condición                                          | Base resultante | Ramas |
+|------+---------------+--------------------+------------------+----------------------------------------------------+-----------------+-------|
+| γ    | *V* ∀x A(x)   | B                  | *V* A(t)         | para cada t ∈ B; la suposición /no se consume/     | B               |     1 |
+| γ    | *F* ∃x A(x)   | B                  | *F* A(t)         | para cada t ∈ B; la suposición /no se consume/     | B               |     1 |
+| δ    | *V* ∃x A(x)   | B                  | *V* A(c)         | c ∉ B (el testigo); se consume                     | B ∪ {c}         |     1 |
+| δ    | *F* ∀x A(x)   | B                  | *F* A(c)         | c ∉ B (el contraejemplo); se consume               | B ∪ {c}         |     1 |
+
+- *γ lee la base y no la cambia.* Como no se consume, vuelve a aplicarse cada
+  vez que la base crece.
+- *δ amplía la base y no la lee*, salvo para comprobar que c es nuevo.
+  Reutilizar un nombre existente sería suponer, sin justificación, que el
+  testigo es alguien ya conocido.
+- *Base vacía*: si B = ∅, γ no tiene a quién aplicarse. Hay que elegir entre
+  introducir un individuo inicial (dominio no vacío) o dejar que ∀ sea
+  vacuamente cierto.
+- *Saturación*: una rama abierta es un contraejemplo cuando cada γ se ha
+  aplicado a todos los t ∈ B. El dominio del contraejemplo es entonces la
+  propia B. Con ∀∃ anidados y relaciones eso puede no ocurrir nunca, porque
+  cada testigo reactiva las γ, y ahí se pierde la terminación.
+- La base es propia de cada rama: dos ramas que se separan por una regla β
+  tienen desde ahí bases independientes.
+
+** Versión con dominio finito y nombrado D = {a₁, …, aₙ}
+
+Las reglas se convierten en las de ∧ y ∨ n-arias, y todo se consume. La base
+es D y no cambia nunca.
+
+| Tipo | Suposición    | Se sustituye por                    | Ramas |
+|------+---------------+-------------------------------------+-------|
+| γ    | *V* ∀x A(x)   | *V* A(a₁), …, *V* A(aₙ)             | 1     |
+| γ    | *F* ∃x A(x)   | *F* A(a₁), …, *F* A(aₙ)             | 1     |
+| δ    | *V* ∃x A(x)   | *V* A(aᵢ), una rama por cada i      | n     |
+| δ    | *F* ∀x A(x)   | *F* A(aᵢ), una rama por cada i      | n     |
+
+Las dos filas de ∃ son exactamente las reglas actuales de =alguno=. Las de ∀
+serían las de un =todos= que hoy no existe. El testigo no es un nombre nuevo,
+sino una ramificación sobre los nombres conocidos, y por eso aquí la
+terminación se conserva.
+
+** Existencia única
+
+∃!x A(x) no es de tipo γ ni δ puro: combina ambos.
+
+#+ATTR_LATEX: :environment tabularx :width \textwidth :align lXX
+| Suposición     | Dominio nombrado (la regla actual de =unoDe=)                                        | Dominio no fijado                                                           |
+|----------------+--------------------------------------------------------------------------------------+-----------------------------------------------------------------------------|
+| *V* ∃!x A(x)   | *V* A(aᵢ) y *F* A(aⱼ) para todo j ≠ i, una rama por cada i                           | *V* A(c) con c nuevo, y *V* ∀y (A(y) → y = c)                               |
+| *F* ∃!x A(x)   | *F* A(a₁), …, *F* A(aₙ) o bien *V* A(aᵢ), *V* A(aⱼ), una rama por cada par i < j     | *F* ∃x A(x) o bien *V* A(c), *V* A(d), *V* c ≠ d con c, d nuevos            |
+
+La versión general necesita la igualdad, con sus propias reglas
+(reflexividad y sustitución de iguales). Con dominio nombrado y nombres
+únicos no hace falta.
+
+** Cuantificación restringida
+
+No añade reglas, sale de combinar las anteriores con las de → y ∧.
+
+| Suposición                 | Tras γ o δ                         | Después                    |
+|----------------------------+------------------------------------+----------------------------|
+| *V* ∀x (A(x) → B(x))       | *V* A(t) → B(t), para cada t       | *F* A(t) o bien *V* B(t)   |
+| *F* ∀x (A(x) → B(x))       | *F* A(c) → B(c), c nuevo           | *V* A(c), *F* B(c)         |
+| *V* ∃x (A(x) ∧ B(x))       | *V* A(c) ∧ B(c), c nuevo           | *V* A(c), *V* B(c)         |
+| *F* ∃x (A(x) ∧ B(x))       | *F* A(t) ∧ B(t), para cada t       | *F* A(t) o bien *F* B(t)   |
+
+La segunda fila es la regla del contraejemplo: refutar «todo A es B» es
+exhibir un A que no es B.
+
+* Otros aspectos del razonamiento
+
+- *Leyes básicas*:
+  - Dualidad: ¬∀ ≡ ∃¬.
+  - ∀ distribuye con ∧ y ∃ con ∨, pero no al revés.
+  - ∀∃ no es ∃∀.
+  - Instanciación universal y generalización existencial.
+- *Terminación*: garantizada con dominio nombrado y con individuos anónimos
+  si solo hay propiedades. Se pierde con relaciones y ∀∃ anidados.
+- *=noDerivable=*: conserva su sentido («no se sigue de las premisas»)
+  mientras haya decisión.
+- *=explica= y =tabla_verdad=*: la traza necesita pasos como «tomamos un
+  individuo cualquiera» o «sea /c/ el testigo». La tabla solo tiene sentido
+  con dominios pequeños, porque sus filas son estructuras.
+
+* Para qué serviría en las preguntas
+
+- Negar frases cuantificadas: todos, alguno, ninguno, no todos (el cuadrado
+  de oposición).
+- Contraejemplos: qué caso refuta una afirmación universal.
+- Aplicar un teorema general a un caso concreto, y el error inverso de
+  generalizar desde un caso.
+- Orden de cuantificadores: «para cada… existe…» frente a «existe… para
+  todo…».
+- Condición necesaria y suficiente como universales restringidos.
+- Lenguaje natural: «algunos» sugiere «no todos» sin implicarlo, y «todos
+  no…» o «cualquiera» son ambiguos. Afecta a la redacción de enunciados.
+- En =qbank=, los individuos serían una dimensión más de los mundos, y con
+  dominio nombrado el mecanismo actual de variantes serviría tal cual.
+
+* Etapas propuestas
+
+1. *Cuantificadores sobre listas*: añadir =todos= y =ninguno= junto a
+   =alguno= y =unoDe=. No cambia nada conceptual.
+2. *Átomos con estructura y dominio declarado*: P(a) y ∀/∃ con variable, que
+   se expanden a lo anterior.
+3. *Cuantificación restringida, ∃!, numéricos e igualdad*.
+4. *Individuos anónimos*: testigos y dominio no fijado, solo con propiedades.
+5. *Relaciones y anidamiento ∀∃*: decidir aquí hasta dónde se llega y qué se
+   renuncia a decidir.
+
+* Decisiones pendientes
+
+1. [ ] Si el dominio es siempre declarado o no.
+2. [ ] Si se admite el dominio vacío.
+3. [ ] Si rigen nombres únicos y mundo cerrado.
+4. [ ] Si habrá solo propiedades o también relaciones.
+5. [ ] Si el objetivo es enseñar lógica de cuantificadores o solo usarla como
+   motor para preguntas de otras materias. De esto depende si las etapas 4 y
+   5 hacen falta.
